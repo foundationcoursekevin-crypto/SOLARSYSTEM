@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Solar System</title>
+<style>
+
+  :root {
+    --sun: #FDB813;
+    --sun-glow: #FF6B00;
+    --space: #020510;
+    --text: #E8E8F0;
+    --muted: #7A7A9A;
+    --accent: #A0A8FF;
+    --card-bg: rgba(255,255,255,0.04);
+    --card-border: rgba(255,255,255,0.09);
+  }
+
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--space);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .stars {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.00rem 3rem;
+    background: rgba(2,5,16,0.7);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid;
+  }
+
+  .logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--sun);
+    text-transform: uppercase;
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 2rem;
+    list-style: none;
+  }
+
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.85rem;
+    letter-spacing: 0.06em;
+    transition: color 0.2s;
+  }
+
+  .nav-links a:hover { color: var(--text); }
+
+  .hero {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 6rem 2rem 4rem;
+  }
+
+  .hero-eyebrow {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.22em;
+    color: var(--sun);
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    opacity: 0.9;
+  }
+
+  .hero h1 {
+    font-size: clamp(3rem, 7vw, 6.5rem);
+    font-weight: 300;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin-bottom: 1.5rem;
+  }
+
+  .hero h1 em {
+    font-style: normal;
+    color: var(--sun);
+  }
+
+  .hero-sub {
+    font-size: 1.05rem;
+    color: var(--muted);
+    max-width: 480px;
+    line-height: 1.7;
+    margin-bottom: 3rem;
+  }
+
+  .hero-stats {
+    display: flex;
+    gap: 3rem;
+    margin-top: 1rem;
+  }
+
+  .stat-item {
+    text-align: center;
+  }
+
+  .stat-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--accent);
+    display: block;
+    line-height: 1;
+    margin-bottom: 0.35rem;
+  }
+
+  .stat-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* Solar system visual */
+  .solar-vis {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    overflow: hidden;
+    padding: 2rem 0 5rem;
+  }
+
+  .solar-vis-inner {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  .orbit-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* Section */
+  .section {
+    position: relative;
+    z-index: 1;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 5rem 2rem;
+  }
+
+  .section-header {
+    margin-bottom: 3rem;
+    display: flex;
+    align-items: baseline;
+    gap: 1.5rem;
+  }
+
+  .section-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+  }
+
+  .section-title {
+    font-size: 2rem;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+  }
+
+  /* Planet grid */
+  .planet-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1.25rem;
+  }
+
+  .planet-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    cursor: default;
+    transition: background 0.25s, border-color 0.25s, transform 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .planet-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent-color, var(--accent));
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+
+  .planet-card:hover {
+    background: rgba(255,255,255,0.07);
+    border-color: rgba(255,255,255,0.15);
+    transform: translateY(-3px);
+  }
+
+  .planet-card:hover::before { opacity: 1; }
+
+  .planet-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .planet-dot {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .planet-name {
+    font-size: 1.15rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+
+  .planet-type {
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .planet-desc {
+    font-size: 0.88rem;
+    color: var(--muted);
+    line-height: 1.65;
+    margin-bottom: 1.25rem;
+  }
+
+  .planet-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+
+  .p-stat {
+    background: rgba(255,255,255,0.04);
+    border-radius: 8px;
+    padding: 0.6rem 0.8rem;
+  }
+
+  .p-stat-label {
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 0.25rem;
+  }
+
+  .p-stat-val {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.82rem;
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  /* Sun feature */
+  .sun-feature {
+    background: linear-gradient(135deg, rgba(253,184,19,0.08) 0%, rgba(255,107,0,0.04) 100%);
+    border: 1px solid rgba(253,184,19,0.15);
+    border-radius: 20px;
+    padding: 2.5rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3rem;
+    margin-bottom: 4rem;
+    align-items: center;
+  }
+
+  .sun-title {
+    font-size: 2.5rem;
+    font-weight: 300;
+    letter-spacing: -0.03em;
+    margin-bottom: 1rem;
+    color: var(--sun);
+  }
+
+  .sun-desc {
+    font-size: 0.95rem;
+    color: var(--muted);
+    line-height: 1.75;
+    margin-bottom: 1.75rem;
+  }
+
+  .sun-stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+
+  .sun-stat {
+    background: rgba(253,184,19,0.06);
+    border-radius: 10px;
+    padding: 1rem;
+  }
+
+  .sun-stat-val {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--sun);
+    margin-bottom: 0.25rem;
+  }
+
+  .sun-stat-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* Facts strip */
+  .facts-strip {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 2rem 2.5rem;
+    margin: 4rem 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2rem;
+  }
+
+  .fact-item {
+    text-align: center;
+  }
+
+  .fact-val {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 0.4rem;
+  }
+
+  .fact-lbl {
+    font-size: 0.75rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    line-height: 1.4;
+  }
+
+  /* Footer */
+  footer {
+    position: relative;
+    z-index: 1;
+    border-top: 1px solid var(--card-border);
+    padding: 2rem 3rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  footer p { font-size: 0.8rem; color: var(--muted); }
+
+  /* Scroll hint */
+  .scroll-hint {
+    margin-top: 2.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--muted);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    animation: bounce 2s ease-in-out infinite;
+  }
+
+  .scroll-arrow {
+    width: 1px;
+    height: 36px;
+    background: linear-gradient(to bottom, transparent, var(--muted));
+  }
+
+  @keyframes bounce {
+    0%, 100% { opacity: 0.5; transform: translateY(0); }
+    50% { opacity: 1; transform: translateY(4px); }
+  }
+
+  @media (max-width: 768px) {
+    nav { padding: 1rem 1.5rem; }
+    .nav-links { display: none; }
+    .hero-stats { gap: 1.5rem; }
+    .sun-feature { grid-template-columns: 1fr; gap: 2rem; }
+    .facts-strip { grid-template-columns: 1fr 1fr; }
+    .section { padding: 3rem 1.25rem; }
+  }
+</style>
+</head>
+<body>
+  <div class="nabar">
+    <h2>Solar System</h2>
+  </div>
+
+<canvas class="stars" id="stars"></canvas>
+
+<nav>
+  <div class="logo">☉ Solar System</div>
+  <ul class="nav-links">
+    <li><a href="#planets">Planets</a></li>
+    <li><a href="#sun">The Sun</a></li>
+    <li><a href="#facts">Facts</a></li>
+  </ul>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <p class="hero-eyebrow">Our place in space</p>
+  <h1>The <em>Solar</em><br>System</h1>
+  <p class="hero-sub">One star. Eight planets. Billions of miles of wonder. Explore the neighborhood we call home.</p>
+  <div class="hero-stats">
+    <div class="stat-item">
+      <span class="stat-num">8</span>
+      <span class="stat-label">Planets</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-num">290+</span>
+      <span class="stat-label">Known moons</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-num">4.6B</span>
+      <span class="stat-label">Years old</span>
+    </div>
+  </div>
+  <div class="scroll-hint">
+    <div class="scroll-arrow"></div>
+    Scroll to explore
+  </div>
+</section>
+<div class="solar-vis">
+  <div class="solar-vis-inner">
+    <svg class="orbit-svg" viewBox="0 0 900 420" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="sunGrad" cx="50%" cy="50%">
+          <stop offset="0%" stop-color="#FFF5CC"/>
+          <stop offset="40%" stop-color="#FDB813"/>
+          <stop offset="100%" stop-color="#FF6B00" stop-opacity="0.6"/>
+        </radialGradient>
+        <radialGradient id="sunGlow" cx="50%" cy="50%">
+          <stop offset="0%" stop-color="#FDB813" stop-opacity="0.3"/>
+          <stop offset="100%" stop-color="#FDB813" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="saturnGrad" cx="40%" cy="40%">
+          <stop offset="0%" stop-color="#E8D5A3"/>
+          <stop offset="100%" stop-color="#B8935A"/>
+        </radialGradient>
+      </defs>
+      <circle cx="80" cy="210" r="70" fill="url(#sunGlow)"/>
+      <circle cx="80" cy="210" r="34" fill="url(#sunGrad)"/>
+      <text x="80" y="258" text-anchor="middle" font-family="Space Grotesk" font-size="10" fill="#FDB813" opacity="0.7">Sun</text>
+
+  
+      <ellipse cx="80" cy="210" rx="70" ry="16" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+      <ellipse cx="80" cy="210" rx="105" ry="22" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+      <ellipse cx="80" cy="210" rx="150" ry="30" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+      <ellipse cx="80" cy="210" rx="210" ry="42" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+      <ellipse cx="80" cy="210" rx="300" ry="60" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+      <ellipse cx="80" cy="210" rx="430" ry="85" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+      <ellipse cx="80" cy="210" rx="590" ry="115" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+      <ellipse cx="80" cy="210" rx="790" ry="158" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+
+
+      <circle class="planet-orbit" id="merc" cx="150" cy="210" r="5" fill="#B5B5B5"/>
+      <text x="150" y="232" text-anchor="middle" font-family="Space Grotesk" font-size="9" fill="rgba(255,255,255,0.45)">Mercury</text>
+
+  
+      <circle id="ven" cx="185" cy="210" r="8" fill="#E8C56B"/>
+      <text x="185" y="235" text-anchor="middle" font-family="Space Grotesk" font-size="9" fill="rgba(255,255,255,0.45)">Venus</text>
+      <circle id="ear" cx="230" cy="210" r="9" fill="#4A8FD4"/>
+      <text x="230" y="236" text-anchor="middle" font-family="Space Grotesk" font-size="9" fill="rgba(255,255,255,0.45)">Earth</text>
+      <circle id="mar" cx="290" cy="210" r="7" fill="#C1440E"/>
+      <text x="290" y="234" text-anchor="middle" font-family="Space Grotesk" font-size="9" fill="rgba(255,255,255,0.45)">Mars</text>
+
+      <!-- Jupiter -->
+      <circle id="jup" cx="380" cy="210" r="18" fill="#C88B3A"/>
+      <text x="380" y="243" text-anchor="middle" font-family="Space Grotesk" font-size="9" fill="rgba(255,255,255,0.45)">Jupiter</text>
+
+      <!-- Saturn + rings -->
+      <ellipse cx="510" cy="210" rx="30" ry="5" fill="none" stroke="#C4A46B" stroke-width="4" opacity="0.6"/>
+      <circle id="sat" cx="510" cy="210" r="14" fill="url(#saturnGrad)"/>
+      <ellipse cx="510" cy="210" rx="22" ry="4" fill="none" stroke="#D4B47B" stroke-width="2" opacity="0.4"/>
+      <text x="510" y="233" text-anchor="middle" font-family="Space Grotesk" font-size="9" fill="rgba(255,255,255,0.45)">Saturn</text>
+
+      <!-- Uranus -->
+      <circle id="ura" cx="670" cy="210" r="11" fill="#7ADBD4"/>
+      <text x="670" y="234" text-anchor="middle" font-family="Space Grotesk" font-size="9" fill="rgba(255,255,255,0.45)">Uranus</text>
+
+      <!-- Neptune (partially visible) -->
+      <circle id="nep" cx="870" cy="210" r="10" fill="#3F54BA"/>
+      <text x="870" y="233" text-anchor="middle" font-family="Space Grotesk" font-size="9" fill="rgba(255,255,255,0.45)">Neptune</text>
+    </svg>
+  </div>
+</div>
+
+<!-- Sun Section -->
+<section class="section" id="sun">
+  <div class="section-header">
+    <span class="section-num">01</span>
+    <h2 class="section-title">The Sun</h2>
+  </div>
+  <div class="sun-feature">
+    <div>
+      <p class="sun-title">Our star</p>
+      <p class="sun-desc">The Sun is the gravitational anchor of our solar system — a massive ball of hot plasma that contains 99.86% of all the mass in the solar system. It has burned for 4.6 billion years and has enough hydrogen fuel to last another 5 billion.</p>
+      <div class="sun-stats-grid">
+        <div class="sun-stat">
+          <div class="sun-stat-val">1,392,700 km</div>
+          <div class="sun-stat-label">Diameter</div>
+        </div>
+        <div class="sun-stat">
+          <div class="sun-stat-val">5,778 K</div>
+          <div class="sun-stat-label">Surface temp</div>
+        </div>
+        <div class="sun-stat">
+          <div class="sun-stat-val">99.86%</div>
+          <div class="sun-stat-label">Of system's mass</div>
+        </div>
+        <div class="sun-stat">
+          <div class="sun-stat-val">G2V</div>
+          <div class="sun-stat-label">Stellar class</div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg" width="100%">
+        <defs>
+          <radialGradient id="sg2" cx="45%" cy="45%">
+            <stop offset="0%" stop-color="#FFF9E0"/>
+            <stop offset="35%" stop-color="#FDB813"/>
+            <stop offset="70%" stop-color="#FF8C00"/>
+            <stop offset="100%" stop-color="#FF4500" stop-opacity="0.5"/>
+          </radialGradient>
+          <radialGradient id="sg-outer" cx="50%" cy="50%">
+            <stop offset="55%" stop-color="#FDB813" stop-opacity="0.12"/>
+            <stop offset="100%" stop-color="#FDB813" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <circle cx="150" cy="150" r="148" fill="url(#sg-outer)"/>
+        <circle cx="150" cy="150" r="110" fill="url(#sg-outer)" opacity="0.6"/>
+        <circle cx="150" cy="150" r="90" fill="url(#sg2)"/>
+        <!-- solar flare suggestions -->
+        <ellipse cx="238" cy="100" rx="14" ry="6" fill="#FF8C00" opacity="0.4" transform="rotate(-30 238 100)"/>
+        <ellipse cx="62" cy="210" rx="10" ry="5" fill="#FDB813" opacity="0.3" transform="rotate(20 62 210)"/>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- Planets Section -->
+<section class="section" id="planets">
+  <div class="section-header">
+    <span class="section-num">02</span>
+    <h2 class="section-title">Eight planets</h2>
+  </div>
+  <div class="planet-grid" id="planet-grid"></div>
+</section>
+
+<!-- Facts -->
+<section class="section" id="facts">
+  <div class="section-header">
+    <span class="section-num">03</span>
+    <h2 class="section-title">By the numbers</h2>
+  </div>
+  <div class="facts-strip">
+    <div class="fact-item">
+      <div class="fact-val">150M km</div>
+      <div class="fact-lbl">Earth–Sun distance (1 AU)</div>
+    </div>
+    <div class="fact-item">
+      <div class="fact-val">8.3 min</div>
+      <div class="fact-lbl">Light travel from Sun to Earth</div>
+    </div>
+    <div class="fact-item">
+      <div class="fact-val">200 yr</div>
+      <div class="fact-lbl">To reach Neptune by car</div>
+    </div>
+    <div class="fact-item">
+      <div class="fact-val">~750</div>
+      <div class="fact-lbl">Known exoplanet systems</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>Solar System Explorer</p>
+  <p>by Kevin</p>
+</footer>
+
+<script>
+// Starfield
+const canvas = document.getElementById('stars');
+const ctx = canvas.getContext('2d');
+let W, H, stars = [];
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+
+function makeStars() {
+  stars = [];
+  for (let i = 0; i < 340; i++) {
+    stars.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: Math.random() * 1.4,
+      a: Math.random(),
+      speed: 0.003 + Math.random() * 0.004
+    });
+  }
+}
+
+function drawStars(t) {
+  ctx.clearRect(0, 0, W, H);
+  stars.forEach(s => {
+    const alpha = 0.3 + 0.5 * Math.abs(Math.sin(t * s.speed + s.a * 20));
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+    ctx.fill();
+  });
+  requestAnimationFrame(drawStars);
+}
+
+resize();
+makeStars();
+window.addEventListener('resize', () => { resize(); makeStars(); });
+requestAnimationFrame(drawStars);
+
+// Planet data
+const planets = [
+  {
+    name: 'Mercury',
+    type: 'Terrestrial',
+    color: '#A8A8A8',
+    accent: '#C0C0C0',
+    desc: 'The smallest planet and closest to the Sun, with extreme temperature swings from scorching heat to deep cold.',
+    stats: [
+      { label: 'Distance from Sun', val: '57.9M km' },
+      { label: 'Orbital period', val: '88 days' },
+      { label: 'Moons', val: '0' },
+      { label: 'Diameter', val: '4,880 km' }
+    ]
+  },
+  {
+    name: 'Venus',
+    type: 'Terrestrial',
+    color: '#E8C56B',
+    accent: '#FFD966',
+    desc: 'The hottest planet in our solar system, with a thick atmosphere of CO₂ that traps heat like a runaway greenhouse.',
+    stats: [
+      { label: 'Distance from Sun', val: '108M km' },
+      { label: 'Orbital period', val: '225 days' },
+      { label: 'Moons', val: '0' },
+      { label: 'Surface temp', val: '465 °C' }
+    ]
+  },
+  {
+    name: 'Earth',
+    type: 'Terrestrial',
+    color: '#4A8FD4',
+    accent: '#6BAAFF',
+    desc: 'Our home — the only known planet with liquid surface water and life, protected by a magnetic field and a life-sustaining atmosphere.',
+    stats: [
+      { label: 'Distance from Sun', val: '150M km' },
+      { label: 'Orbital period', val: '365 days' },
+      { label: 'Moons', val: '1' },
+      { label: 'Diameter', val: '12,742 km' }
+    ]
+  },
+  {
+    name: 'Mars',
+    type: 'Terrestrial',
+    color: '#C1440E',
+    accent: '#E85A2A',
+    desc: 'The Red Planet — a cold desert world with the tallest volcano in the solar system and evidence of ancient water flows.',
+    stats: [
+      { label: 'Distance from Sun', val: '228M km' },
+      { label: 'Orbital period', val: '687 days' },
+      { label: 'Moons', val: '2' },
+      { label: 'Surface temp', val: '−60 °C avg' }
+    ]
+  },
+  {
+    name: 'Jupiter',
+    type: 'Gas giant',
+    color: '#C88B3A',
+    accent: '#E8A84A',
+    desc: 'The king of planets — so massive it could contain all other planets combined. Its Great Red Spot is a storm larger than Earth.',
+    stats: [
+      { label: 'Distance from Sun', val: '778M km' },
+      { label: 'Orbital period', val: '11.9 yr' },
+      { label: 'Moons', val: '95' },
+      { label: 'Diameter', val: '139,820 km' }
+    ]
+  },
+  {
+    name: 'Saturn',
+    type: 'Gas giant',
+    color: '#D4B47B',
+    accent: '#F0CC88',
+    desc: 'Famous for its dazzling ring system made of ice and rock. Saturn is the least dense planet — it would float on water.',
+    stats: [
+      { label: 'Distance from Sun', val: '1.43B km' },
+      { label: 'Orbital period', val: '29.5 yr' },
+      { label: 'Moons', val: '146' },
+      { label: 'Diameter', val: '116,460 km' }
+    ]
+  },
+  {
+    name: 'Uranus',
+    type: 'Ice giant',
+    color: '#7ADBD4',
+    accent: '#9AEBE4',
+    desc: 'Uranus rotates on its side — likely knocked off axis by a massive collision. It emits almost no heat from its interior.',
+    stats: [
+      { label: 'Distance from Sun', val: '2.87B km' },
+      { label: 'Orbital period', val: '84 yr' },
+      { label: 'Moons', val: '28' },
+      { label: 'Min. temp', val: '−224 °C' }
+    ]
+  },
+  {
+    name: 'Neptune',
+    type: 'Ice giant',
+    color: '#3F54BA',
+    accent: '#6070E8',
+    desc: 'The windiest planet in the solar system, with gusts reaching 2,100 km/h. Its moon Triton orbits in the wrong direction.',
+    stats: [
+      { label: 'Distance from Sun', val: '4.5B km' },
+      { label: 'Orbital period', val: '165 yr' },
+      { label: 'Moons', val: '16' },
+      { label: 'Wind speed', val: '2,100 km/h' }
+    ]
+  }
+];
+
+
+
+  grid.appendChild(card);
+});
+</script>
+</body>
+</html>
